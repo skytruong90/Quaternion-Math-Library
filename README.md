@@ -103,7 +103,3 @@ The test executable verifies identity behavior, multiplication, inverse, 90° ve
 ## Limitations
 
 This library intentionally avoids expression templates, SIMD, automatic differentiation, and generic scalar types. It also does not define aerospace frame transformations such as ECEF/NED; those belong in a separate coordinate-systems layer.
-
-## License
-
-MIT.
