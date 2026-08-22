@@ -1,131 +1,109 @@
-# Quaternion-Math-Library
+# Quaternion Math Library
 
-[![Language](https://img.shields.io/badge/C++17-%2300599C?style=flat-square&logo=c%2B%2B&logoColor=white)](https://github.com/skytruong90/Quaternion-Math-Library)
-[![Domain](https://img.shields.io/badge/Domain-Flight_Dynamics-red?style=flat-square)](https://github.com/skytruong90/Quaternion-Math-Library)
-[![Type](https://img.shields.io/badge/Type-Math_Library-00C8FF?style=flat-square)](https://github.com/skytruong90/Quaternion-Math-Library)
-[![Status](https://img.shields.io/badge/Status-Active-00FF88?style=flat-square)](https://github.com/skytruong90/Quaternion-Math-Library)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white) ![Header Only](https://img.shields.io/badge/Library-Header--Only-00C8FF) ![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)
 
-## Project Overview
+A dependency-free C++17 quaternion library for **aerospace attitude representation and rotation math**. It provides quaternion algebra, vector rotation, Euler-angle and direction-cosine-matrix conversions, angular-rate propagation, and SLERP interpolation with regression tests.
 
-A C++17 quaternion mathematics library for attitude representation and rotation in 6DOF flight dynamics simulations. Eliminates gimbal lock inherent in Euler angle representations — providing numerically stable attitude propagation for missile, spacecraft, and hypersonic vehicle simulations.
+> Public educational math library. It is suitable for simulation and learning, not certified flight software.
 
----
+<p align="center"><img src="assets/quaternion-preview.svg" width="900" alt="Quaternion rotation visualization"></p>
 
-## Project Structure
+## Capabilities
 
-```bash
-Quaternion-Math-Library/
-├── include/
-│   ├── Quaternion.hpp
-│   ├── RotationMatrix.hpp
-│   └── EulerAngles.hpp
-├── src/
-│   ├── Quaternion.cpp
-│   ├── RotationMatrix.cpp
-│   └── EulerAngles.cpp
-├── tests/
-│   ├── test_quaternion.cpp
-│   └── test_rotations.cpp
-├── examples/
-│   └── attitude_propagation.cpp
-├── CMakeLists.txt
-└── README.md
+- Hamilton quaternion multiplication
+- norm, normalization, conjugate, and inverse
+- axis-angle construction
+- roll/pitch/yaw conversion using a documented Z-Y-X convention
+- 3×3 direction cosine matrix conversion
+- 3-D vector rotation
+- quaternion kinematic propagation from body angular rate
+- shortest-path spherical linear interpolation (SLERP)
+- tolerance-based equality helpers
+- CTest regression suite and GitHub Actions CI
+
+## Coordinate convention
+
+The library uses right-handed Cartesian vectors and a Z-Y-X yaw-pitch-roll sequence for Euler conversions. `rotate(v)` applies the active rotation represented by the quaternion to vector `v`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    E[Euler angles] --> Q[Quaternion]
+    A[Axis / angle] --> Q
+    Q --> R[Vector rotation]
+    Q --> M[3×3 DCM]
+    W[Angular rate] --> P[Attitude propagation]
+    Q --> P
+    Q --> S[SLERP]
 ```
 
----
-
-## Features
-
-- **Full Quaternion Algebra** — Multiplication, conjugate, inverse, normalization, and SLERP interpolation.
-- **Rotation Conversions** — Bidirectional conversion between quaternions, rotation matrices, and Euler angles.
-- **Attitude Propagation** — Quaternion kinematics for integrating angular velocity into attitude.
-- **Gimbal Lock Free** — Numerically stable for all orientations including singular Euler configurations.
-- **Unit Tested** — Validates orthogonality, identity, and round-trip conversion accuracy.
-
----
-
-## Core Implementation
-
-```cpp
-// Quaternion.hpp
-class Quaternion {
-public:
-    double w, x, y, z;
-
-    Quaternion(double w=1, double x=0, double y=0, double z=0);
-
-    // Quaternion multiplication (rotation composition)
-    Quaternion operator*(const Quaternion& q) const;
-
-    // Conjugate (inverse for unit quaternions)
-    Quaternion conjugate() const;
-
-    // Normalize to unit quaternion
-    Quaternion normalize() const;
-
-    // Rotate a 3D vector
-    Vector3D rotate(const Vector3D& v) const;
-
-    // Attitude propagation: q_dot = 0.5 * q * omega
-    Quaternion propagate(const Vector3D& angularVel, double dt) const;
-
-    // Conversions
-    static Quaternion fromEuler(double roll, double pitch, double yaw);
-    static Quaternion fromRotationMatrix(const Matrix3x3& R);
-    Vector3D          toEulerAngles() const;
-    Matrix3x3         toRotationMatrix() const;
-
-    // SLERP interpolation
-    static Quaternion slerp(const Quaternion& q1, const Quaternion& q2, double t);
-};
-```
-
-### Attitude Propagation Example
-
-```cpp
-// Integrate quaternion from angular velocity (gyro measurements)
-Quaternion q = Quaternion::fromEuler(0, M_PI/4, 0); // 45° pitch
-
-Vector3D angularVel(0.1, 0.05, 0.0); // rad/s (roll, pitch, yaw rates)
-
-for (double t = 0; t < simTime; t += dt) {
-    q = q.propagate(angularVel, dt).normalize();
-    Vector3D euler = q.toEulerAngles();
-    std::cout << "Roll: " << euler.x << " Pitch: " << euler.y << " Yaw: " << euler.z << "\n";
-}
-```
-
----
-
-## Why Quaternions Over Euler Angles?
-
-| Property | Euler Angles | Quaternions |
-|----------|-------------|-------------|
-| Gimbal Lock | ❌ Singular at 90° pitch | ✅ Never singular |
-| Memory | 3 doubles | 4 doubles |
-| Composition | Complex trig | Single multiplication |
-| Numerical Stability | Degrades near singularity | Always stable |
-| Interpolation | Non-smooth | SLERP — smooth |
-| Defense M&S Use | Legacy systems | Modern standard |
-
----
-
-## Getting Started
+## Build and test
 
 ```bash
 git clone https://github.com/skytruong90/Quaternion-Math-Library.git
 cd Quaternion-Math-Library
-mkdir build && cd build
-cmake ..
-make -j4
-./tests/test_quaternion
-./examples/attitude_propagation
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
----
+Run the attitude propagation example:
 
-<div align="center">
+```bash
+./build/attitude_example --duration 12 --output artifacts/attitude.csv
+```
 
-[![View Repository](https://img.shields.io/badge/View_Repository-%E2%86%97-00C8FF?style=for-the-badge&labelColor=050A0F)](https://github.com/skytruong90/Quaternion-Math-Library)
+Windows Visual Studio generator:
 
-</div>
+```powershell
+cmake -S . -B build
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+.\build\Release\attitude_example.exe --duration 12 --output artifacts\attitude.csv
+```
+
+## Library usage
+
+```cpp
+#include "quat/quaternion.hpp"
+
+using quat::Quaternion;
+using quat::Vec3;
+
+Quaternion q = Quaternion::from_euler(0.1, 0.2, -0.3);
+Vec3 body_x{1.0, 0.0, 0.0};
+Vec3 inertial_x = q.rotate(body_x);
+
+q = q.propagated({0.02, -0.01, 0.05}, 0.01);
+auto euler = q.to_euler();
+```
+
+## Numerical safeguards
+
+- normalization rejects near-zero quaternions
+- inverse divides by norm squared and rejects singular input
+- Euler pitch conversion clamps the asin argument
+- SLERP flips the second quaternion when needed to use the shortest arc
+- near-collinear SLERP falls back to normalized linear interpolation
+- propagation renormalizes after every integration step
+
+## Tests
+
+The test executable verifies identity behavior, multiplication, inverse, 90° vector rotation, Euler round trips, orthonormal DCM rows, SLERP endpoints/midpoint, and norm preservation during rate propagation.
+
+## What I learned / demonstrated
+
+- why unit quaternions avoid Euler-angle singularities for attitude propagation
+- how quaternion multiplication composes rotations without repeatedly evaluating trigonometric matrices
+- why normalization and shortest-path handling matter numerically
+- how Euler conventions must be explicit to avoid silent frame/sign mistakes
+- how a small header-only C++ math library can still be strongly regression tested
+
+## Limitations
+
+This library intentionally avoids expression templates, SIMD, automatic differentiation, and generic scalar types. It also does not define aerospace frame transformations such as ECEF/NED; those belong in a separate coordinate-systems layer.
+
+## License
+
+MIT.
